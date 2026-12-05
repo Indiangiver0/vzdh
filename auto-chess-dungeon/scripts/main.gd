@@ -329,9 +329,19 @@ func _exit_transition_active() -> bool:
 	return game.phase == "result" and str(game.report.get("outcome", "")) == "robbed" and _uses_labyrinth() and is_instance_valid(dungeon_view) and dungeon_view.has_method("is_party_transition_active") and bool(dungeon_view.is_party_transition_active())
 
 
+## Live text is rebuilt from model values every refresh, so translate it on the way out.
+func _localized_reader(property: String, read: Callable) -> Callable:
+	if property != "text" and property != "tooltip_text":
+		return read
+	return func():
+		var value: Variant = read.call()
+		return GameLanguage.text(value) if value is String else value
+
+
 func _bind_live(node: Object, property: String, read: Callable) -> void:
-	_live_ui.append({"node": node, "property": property, "read": read})
-	node.set(property, read.call())
+	var reader: Callable = _localized_reader(property, read)
+	_live_ui.append({"node": node, "property": property, "read": reader})
+	node.set(property, reader.call())
 
 
 func _live_label(read: Callable, font_size: int = 15, color: Color = PAPER, wrap: bool = false) -> Label:
@@ -361,8 +371,9 @@ func _refresh_live_values() -> void:
 
 
 func _bind_camp(node: Object, property: String, read: Callable) -> void:
-	_camp_live_ui.append({"node": node, "property": property, "read": read})
-	node.set(property, read.call())
+	var reader: Callable = _localized_reader(property, read)
+	_camp_live_ui.append({"node": node, "property": property, "read": reader})
+	node.set(property, reader.call())
 
 
 func _refresh_camp_values() -> void:
@@ -2582,7 +2593,8 @@ func _build_menu() -> void:
 	actions.add_child(_button("Коллекция", _show_collection))
 	actions.add_child(_button("Как играть", _show_help))
 	actions.add_child(_button("Настройки", _show_settings))
-	left.add_child(_button("Выйти из игры", _quit_game))
+	if not OS.has_feature("web"):
+		left.add_child(_button("Выйти из игры", _quit_game))
 	main_row.add_child(_title_art(280))
 
 func _open_lords() -> void:
@@ -3273,6 +3285,9 @@ func _hero_status(hero: Dictionary, definition: Dictionary) -> String:
 		parts.append("Спора")
 	if hero.has("cursed_cup"):
 		parts.append("Кубок: %d/%d" % [int(hero.cursed_cup.get("uses", 0)), int(hero.cursed_cup.get("uses_to_bite", 3))])
+	# Translate each part before joining: several parts contain " · " themselves.
+	for index in range(parts.size()):
+		parts[index] = GameLanguage.text(parts[index])
 	return " · ".join(parts)
 
 

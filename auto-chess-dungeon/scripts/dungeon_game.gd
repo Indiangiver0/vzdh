@@ -239,6 +239,11 @@ func begin_tutorial() -> void:
 	var novice: Dictionary = heroes[0]
 	var definition: Dictionary = Content.hero("knight")
 	novice.id = "knight"
+	# The tutorial replaces a generated hero; give it the knight's own starting kit.
+	novice.equipment = HeroRules.initial_equipment("knight", wave, rng)
+	novice.equipment_state = {}
+	novice.equipment_disabled_slots = []
+	novice.items = [str(novice.equipment.get("weapon", "")), str(novice.equipment.get("protection", ""))]
 	novice.instance_id = "1_knight"
 	novice.name = "Рыцарь-послушник"
 	novice.icon = definition.icon

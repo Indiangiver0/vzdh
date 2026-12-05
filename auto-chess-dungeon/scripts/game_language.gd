@@ -10,6 +10,8 @@ static var _locale: String = "ru"
 static var _ready_catalog: bool = false
 static var _phrases: Dictionary = {}
 static var _rules: Array[Dictionary] = []
+# Live labels ask for the same lines every frame; remember finished translations.
+static var _memo: Dictionary = {}
 
 
 static func set_locale(value: String) -> void:
@@ -25,10 +27,17 @@ static func is_english() -> bool:
 
 
 static func text(value: String) -> String:
-	if not is_english() or value.is_empty():
+	# Every catalog key is Russian, so text without Cyrillic is already final.
+	if not is_english() or value.is_empty() or not _has_cyrillic(value):
 		return value
+	if _memo.has(value):
+		return str(_memo[value])
 	_prepare_catalog()
-	return _translate(value, 0)
+	var result: String = _translate(value, 0)
+	if _memo.size() >= 4096:
+		_memo.clear()
+	_memo[value] = result
+	return result
 
 
 static func format_text(template: String, args: Array) -> String:
@@ -113,6 +122,11 @@ static func _prepare_catalog() -> void:
 			var id: String = str(skill.get("id", ""))
 			if SkillEnglish.ENTRIES.has(id) and not _phrases.has(str(skill.get("name", ""))):
 				_phrases[str(skill.get("name", ""))] = str(SkillEnglish.ENTRIES[id][0])
+	# Fragments such as " Потрачено %d золота." lose their edge spaces when a line is split.
+	for source in _phrases.keys():
+		var stripped: String = str(source).strip_edges()
+		if stripped != str(source) and not stripped.is_empty() and not _phrases.has(stripped):
+			_phrases[stripped] = str(_phrases[source]).strip_edges()
 	var tokens := RegEx.new()
 	tokens.compile("%(?:\\.[0-9]+)?[dfs]|%%")
 	for source in _phrases:

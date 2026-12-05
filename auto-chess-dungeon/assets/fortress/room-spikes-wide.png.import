@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/room-spikes-wide.png-bae26abad8a7ff60c8f9da6c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
