@@ -3324,3 +3324,87 @@ func layout_runtime_snapshot() -> Dictionary:
 	for amount in _loot_shares.values():
 		carried_gold += int(amount)
 	return {"current_place": current_place, "movement_mode": movement_mode, "loot_shares": _loot_shares.duplicate(true), "disabled_slots": disabled_slots, "carried_gold": carried_gold, "recovering_vampires": _encounter.recovery_snapshot()}
+
+
+# --- Run save ---------------------------------------------------------------
+# A snapshot is taken only between waves. It stores every script variable of the
+# model and its helper objects; random generators keep their exact position so a
+# resumed run continues the same sequence.
+const RUN_SAVE_VERSION: int = 1
+
+
+func snapshot() -> Dictionary:
+	return {"version": RUN_SAVE_VERSION, "state": _pack_object(self)}
+
+
+func restore(data: Dictionary) -> bool:
+	if int(data.get("version", 0)) != RUN_SAVE_VERSION or not data.get("state") is Dictionary:
+		return false
+	_unpack_object(self, data.state)
+	return phase == "prepare"
+
+
+static func _pack_object(target: Object) -> Dictionary:
+	var result: Dictionary = {}
+	for property in target.get_property_list():
+		if int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			result[str(property.name)] = _pack_value(target.get(str(property.name)))
+	return result
+
+
+static func _pack_value(value: Variant) -> Variant:
+	if value is RandomNumberGenerator:
+		return {"__rng": [value.seed, value.state]}
+	if value is Resource:
+		return {"__resource": value.resource_path}
+	if value is Object:
+		return {"__object": _pack_object(value)}
+	if value is Dictionary:
+		var copy: Dictionary = {}
+		for key in value:
+			copy[key] = _pack_value(value[key])
+		return copy
+	if value is Array:
+		var items: Array = []
+		for item in value:
+			items.append(_pack_value(item))
+		if value.is_typed() and value.get_typed_builtin() != TYPE_OBJECT:
+			return Array(items, value.get_typed_builtin(), value.get_typed_class_name(), value.get_typed_script())
+		return items
+	return value
+
+
+static func _unpack_object(target: Object, state: Dictionary) -> void:
+	for property in target.get_property_list():
+		var name: String = str(property.name)
+		if not int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE or not state.has(name):
+			continue
+		var current: Variant = target.get(name)
+		var packed: Variant = state[name]
+		if current is RandomNumberGenerator and packed is Dictionary and packed.has("__rng"):
+			current.seed = int(packed.__rng[0])
+			current.state = int(packed.__rng[1])
+		elif current is Object and not current is Resource and packed is Dictionary and packed.has("__object"):
+			_unpack_object(current, packed.__object)
+		elif current is Array and current.is_typed() and packed is Array:
+			current.assign(_unpack_value(packed))
+		else:
+			target.set(name, _unpack_value(packed))
+
+
+static func _unpack_value(value: Variant) -> Variant:
+	if value is Dictionary:
+		if value.has("__resource"):
+			return load(str(value.__resource)) if not str(value.__resource).is_empty() else null
+		var copy: Dictionary = {}
+		for key in value:
+			copy[key] = _unpack_value(value[key])
+		return copy
+	if value is Array:
+		var items: Array = []
+		for item in value:
+			items.append(_unpack_value(item))
+		if value.is_typed():
+			return Array(items, value.get_typed_builtin(), value.get_typed_class_name(), value.get_typed_script())
+		return items
+	return value

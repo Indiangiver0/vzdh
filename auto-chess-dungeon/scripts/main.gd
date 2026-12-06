@@ -61,6 +61,9 @@ var menu_section: String = "home"
 var inspected_lord: String = "fallen_knight"
 var lord_message: String = ""
 var run_best_at_start: int = 0
+const RUN_SAVE_PATH: String = "user://run.save"
+const RUN_SAVE_FORMAT: int = 1
+var run_save_pending: bool = false
 var run_reward_claimed: bool = true
 var last_run_reward: Dictionary = {}
 var tutorial = TutorialGuide.new()
@@ -133,6 +136,8 @@ func _ready() -> void:
 			for step_index in range(5):
 				game.step()
 			paused = true
+	if not demo_mode and screenshot_path.is_empty():
+		_load_run_save()
 	_make_theme()
 	audio_player = AudioStreamPlayer.new()
 	add_child(audio_player)
@@ -255,6 +260,7 @@ func _build_shell() -> void:
 	_apply_shell_spacing()
 
 func _refresh(keep_modal: bool = false) -> void:
+	_queue_run_save()
 	_cancel_map_interaction()
 	if tutorial.observe(game):
 		paused = true
@@ -2166,6 +2172,63 @@ func _settle_run() -> void:
 	claimed.sort()
 	profile["reward_milestones"] = claimed
 	run_reward_claimed = true
+	# A settled run has paid out; it can no longer be continued.
+	_delete_run_save()
+
+
+## The run can be continued after the game closes: a real run that is still alive.
+func _run_resumable() -> bool:
+	return has_run and not run_reward_claimed and not game.tutorial_run and game.phase != "defeat" and not demo_mode and screenshot_path.is_empty()
+
+
+## Saves are taken between waves only; closing during a wave resumes at its start.
+func _queue_run_save() -> void:
+	if run_save_pending or not _run_resumable() or game.phase != "prepare":
+		return
+	run_save_pending = true
+	_write_run_save.call_deferred()
+
+
+func _write_run_save() -> void:
+	run_save_pending = false
+	if not _run_resumable() or game.phase != "prepare":
+		return
+	var data: Dictionary = {
+		"format": RUN_SAVE_FORMAT,
+		"version": str(ProjectSettings.get_setting("application/config/version", "")),
+		"run_best_at_start": run_best_at_start,
+		"game": game.snapshot(),
+	}
+	var file := FileAccess.open(RUN_SAVE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(var_to_str(data))
+		file.close()
+
+
+func _delete_run_save() -> void:
+	if FileAccess.file_exists(RUN_SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_SAVE_PATH))
+
+
+## On launch a saved run becomes the current run: the menu offers to continue it,
+## and starting another run settles its rewards exactly once.
+func _load_run_save() -> void:
+	if not FileAccess.file_exists(RUN_SAVE_PATH):
+		return
+	var data: Variant = str_to_var(FileAccess.get_file_as_string(RUN_SAVE_PATH))
+	if not data is Dictionary or int(data.get("format", 0)) != RUN_SAVE_FORMAT or not data.get("game") is Dictionary or not game.restore(data.game):
+		push_warning("Run save is unreadable and was discarded.")
+		_delete_run_save()
+		game.restart()
+		_configure_selected_lord(game)
+		return
+	has_run = true
+	run_reward_claimed = false
+	run_best_at_start = int(data.get("run_best_at_start", profile.get("wave", 0)))
+	last_run_reward = {}
+	menu_open = true
+	paused = false
+	resume_paused = false
 
 func _reward_details(reward: Dictionary) -> String:
 	return "Волны: %d · герои: %d · особые отряды: %d · новые рубежи: %d" % [reward.get("waves", 0), reward.get("kills", 0), reward.get("elites", 0), reward.get("milestones", 0)]
@@ -2996,7 +3059,11 @@ func _exit_tree() -> void:
 
 func _quit_game() -> void:
 	if has_run:
-		_settle_run()
+		# A living run stays saved and pays out when it actually ends.
+		if _run_resumable():
+			_write_run_save()
+		else:
+			_settle_run()
 		_update_record()
 	get_tree().quit()
 
