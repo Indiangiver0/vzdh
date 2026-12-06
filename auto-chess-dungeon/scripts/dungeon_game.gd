@@ -3360,10 +3360,11 @@ static func _pack_value(value: Variant) -> Variant:
 	if value is Object:
 		return {"__object": _pack_object(value)}
 	if value is Dictionary:
-		var copy: Dictionary = {}
+		# Pairs keep insertion order: the shop and other tables are read in that order.
+		var pairs: Array = []
 		for key in value:
-			copy[key] = _pack_value(value[key])
-		return copy
+			pairs.append([key, _pack_value(value[key])])
+		return {"__pairs": pairs}
 	if value is Array:
 		var items: Array = []
 		for item in value:
@@ -3397,6 +3398,10 @@ static func _unpack_value(value: Variant) -> Variant:
 		if value.has("__resource"):
 			return load(str(value.__resource)) if not str(value.__resource).is_empty() else null
 		var copy: Dictionary = {}
+		if value.has("__pairs") and value.size() == 1:
+			for pair in value.__pairs:
+				copy[pair[0]] = _unpack_value(pair[1])
+			return copy
 		for key in value:
 			copy[key] = _unpack_value(value[key])
 		return copy
