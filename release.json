@@ -1,14 +1,14 @@
 {
-  "version": "2.3.0",
+  "version": "2.3.1",
   "name": "Крепость",
-  "source_commit": "a20209fa55ef9bb9076b5a6b2403970afd6efb5f",
-  "source_tag": "v2.3.0",
+  "source_commit": "c0b1cbe982f387ccbce803f84575842b609b6257",
+  "source_tag": "v2.3.1",
   "engine": "4.7.2.stable.official.ed1daf0bf",
-  "engine_runtime_source": "80b4680a7f7fc24f2e54f495f9ce45016811b52a",
-  "built_at_utc": "2026-12-06T10:13:34.958418+00:00",
-  "pack": "game-v2.3.0-a20209f.pck",
-  "pack_bytes": 14034492,
-  "pack_sha256": "6c4cea930a7c9bece6ce1786a7e431b5ddfcf8687c542d425c72c52ed712eeb1",
+  "engine_runtime_source": "bbb296ffe7a2381a2fe0f6fa2d125cef0c51757f",
+  "built_at_utc": "2026-12-06T10:18:35.015351+00:00",
+  "pack": "game-v2.3.1-c0b1cbe.pck",
+  "pack_bytes": 14034684,
+  "pack_sha256": "ce2427917988aa3af5186e951d1b16787680c611030beb261240eb2af5de3ba4",
   "previous_version_url": "https://indiangiver0.github.io/vzdh/versions/2.1.1/",
   "verification": {
     "build_steps": [
