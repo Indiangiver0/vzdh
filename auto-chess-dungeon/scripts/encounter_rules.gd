@@ -613,6 +613,7 @@ func trigger_trap(g, slot: int, stats: Dictionary, disabled: bool, physical_visi
 			var state: Dictionary = Skills.room(g, slot)
 			state.shot_ids = []
 			state.shot_visit_id = int(g.visit_id)
+			Skills.trap_passed(g, slot, state)
 		if disabled:
 			event(g, "trap_disabled", "room_%d" % slot, "", 0, "Обезвреженная ловушка пропускает отряд.", slot)
 			return

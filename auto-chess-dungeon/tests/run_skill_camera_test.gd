@@ -211,7 +211,7 @@ func _integration() -> void:
 		await _frames()
 		var map = ui.modal.map
 		_finish(map)
-		_expect(map.nodes.size() == 125, "124 skills and root remain visible in data")
+		_expect(map.nodes.size() == 128, "127 skills and root remain visible in data")
 		_expect(ui.paused, "Skill map pauses the game")
 		var visible: Rect2 = ui.get_viewport_rect()
 		_expect(visible.encloses(ui.modal.get_global_rect()), "Modal fits " + str(extent))

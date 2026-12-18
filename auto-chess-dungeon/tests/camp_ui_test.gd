@@ -295,7 +295,7 @@ func _layout_checks() -> void:
 		await _settle()
 		_mouse_click(behind_e)
 		_expect(ui.game.phase == "camp" and ui.game.gold == camp_gold, suffix + " modal blocks pointer click through to E")
-		_expect(ui.modal._nodes.size() == 124 and ui.modal.map.nodes.size() == 125, suffix + " displays 124 skills plus visual root")
+		_expect(ui.modal._nodes.size() == 127 and ui.modal.map.nodes.size() == 128, suffix + " displays 127 skills plus visual root")
 		_expect(viewport.encloses(ui.modal.get_global_rect()) and viewport.encloses(ui.modal._buy.get_global_rect()), suffix + " skill screen and action fit viewport")
 		ui.modal.map.fit_all()
 		await _capture("tree-" + suffix)

@@ -839,7 +839,6 @@ const ERRORS: Dictionary = {
 	"Текущая волна ещё не завершена.": "The current wave has not ended yet.",
 	"Неизвестный навык.": "Unknown skill.",
 	"Уже изучено в этом забеге.": "Already learned this run.",
-	"Скрытый привод временно недоступен: его новый эффект после переделки обезвреживания ещё не выбран.": "Hidden Drive is temporarily unavailable: its new effect after the disarming rework has not been chosen yet.",
 	"Покупка навыков доступна между волнами.": "Purchase skills between waves.",
 	"Нужен Владыка: %s.": "Requires Lord: %s.",
 	"Сначала изучите: %s.": "Learn first: %s.",

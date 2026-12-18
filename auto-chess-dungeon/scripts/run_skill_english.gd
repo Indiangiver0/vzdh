@@ -25,7 +25,7 @@ const ENTRIES: Dictionary = {
 	"traps_mechanisms_2": ["Mechanisms II", "+8% direct trap damage, for +16% with Mechanisms I. Poison, control and utility effects are unaffected."],
 	"traps_sharpening": ["Sharpening", "+12% direct damage for spikes and blade floors, including evolved forms. Adds to Mechanisms. Activation count, control and bleeding are unaffected."],
 	"traps_tension": ["Tension", "+12% direct ballista damage in all forms. Siege bolts gain the bonus before losing strength on piercing. Bolt count, pierces and firing speed are unchanged."],
-	"traps_hidden_drive": ["Hidden Drive", "Rangers prevent 10% less direct trap damage. For example, 20 damage prevented becomes 18. Poison and control are unaffected. A trap is only checked once."],
+	"traps_hidden_drive": ["Hidden Drive", "A trap on a branch that leads only to dead ends deals +30% direct damage from the second pass of the party in a wave. Poison, control and traps outside such branches are unaffected."],
 	"traps_cascade": ["Cascade", "If the preceding adjacent trap dealt direct damage, the next trap's first direct hit deals +20%. One hit on one target per room per wave. Poison and control do not trigger the link."],
 	"traps_mechanisms_3": ["Mechanisms III", "+8% direct trap damage, for +24% with all three nodes. Add the matching Sharpening or Tension bonus for +36%. Poison, control, ammo and activation count are unaffected."],
 	"traps_deadly_corridor": ["Deadly Corridor", "The last direct-damage trap along the heroes' route in each layer gains +15% direct damage. Only a later direct-damage trap can take this bonus. No extra attacks."],
@@ -126,4 +126,7 @@ const ENTRIES: Dictionary = {
 	"shared_restless_dungeons_2": ["Restless Dungeons II", "Camps last 6 seconds. Each pulse heals up to 5% of maximum HP, for up to 30% before healing penalties. The duration replaces the previous one. Poison still reduces healing."],
 	"shared_restless_dungeons_3": ["Restless Dungeons III", "Camps last 5 seconds. Each pulse heals up to 5% of maximum HP, for up to 25% before healing penalties. The duration replaces the previous one. Poison still reduces healing."],
 	"poison_caustic_vapors": ["Caustic Vapors", "Poison reduces camp healing by 10% instead of 5% while a level 5 or higher priestess lives. The penalty remains 10% with a lower-level priestess and 50% without one. Combat healing and poison resistance are unchanged."],
+	"traps_fear_of_dark": ["Fear of the Dark", "Heroes start fleeing from dead ends at 3 fear instead of 4. The last hero in a party never flees, and the damage penalty from fear is unchanged."],
+	"shared_false_signpost": ["False Signpost", "At a junction the party is much more likely to pick a branch that leads only to dead ends. Explored branches are not repeated, and the other paths stay possible."],
+	"creatures_crossroads": ["Crossroads", "A creature in a junction room deals 10% more damage for each open passage beyond two, up to +20%. The dungeon entrance counts as a passage. The Lord and traps are unaffected."],
 }

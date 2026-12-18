@@ -5615,6 +5615,114 @@
       "changes_ordinary_priest_camp_healing_penalty": false,
       "changes_camp_healing_penalty_without_priest": false,
       "affects_combat_healing_or_poison_damage_resistance": false
+    },
+    {
+      "id": "traps_fear_of_dark",
+      "name": "Страх темноты",
+      "description": "Герои начинают сбегать из тупиков уже с 3-го страха, а не с 4-го. Последний герой в отряде не сбегает; урон от страха не меняется.",
+      "cost": 4,
+      "soul_price": 4,
+      "placement": "optional_side_branch_extension",
+      "parents": [
+        "traps_hidden_drive"
+      ],
+      "mode": "all",
+      "requires_all": [
+        "traps_hidden_drive"
+      ],
+      "requires_any": [],
+      "requirements": {
+        "all_of": [
+          "traps_hidden_drive"
+        ],
+        "any_of": []
+      },
+      "prerequisites": {
+        "all_of": [
+          "traps_hidden_drive"
+        ],
+        "any_of": []
+      },
+      "required_lord": "",
+      "category": "traps",
+      "branch": "traps",
+      "x": 470.0,
+      "y": 40.0,
+      "minor": true,
+      "purchases_per_node": 1,
+      "flee_threshold": 3
+    },
+    {
+      "id": "shared_false_signpost",
+      "name": "Ложный указатель",
+      "description": "На развилке отряд намного охотнее сворачивает в ветку, которая ведёт только к тупикам. Пройденные ветки не повторяются, остальные дороги остаются возможны.",
+      "cost": 4,
+      "soul_price": 4,
+      "placement": "optional_side_branch_extension",
+      "parents": [
+        "shared_convincing_counterfeit"
+      ],
+      "mode": "all",
+      "requires_all": [
+        "shared_convincing_counterfeit"
+      ],
+      "requires_any": [],
+      "requirements": {
+        "all_of": [
+          "shared_convincing_counterfeit"
+        ],
+        "any_of": []
+      },
+      "prerequisites": {
+        "all_of": [
+          "shared_convincing_counterfeit"
+        ],
+        "any_of": []
+      },
+      "required_lord": "",
+      "category": "shared",
+      "branch": "traps",
+      "x": 100.0,
+      "y": 318.0,
+      "minor": true,
+      "purchases_per_node": 1,
+      "dead_end_branch_weight_multiplier": 3.0
+    },
+    {
+      "id": "creatures_crossroads",
+      "name": "Перекрёсток",
+      "description": "Существо в комнате-развилке наносит на 10% больше урона за каждый открытый проход сверх двух, до +20%. Вход в подземелье считается проходом. Лорд и ловушки бонус не получают.",
+      "cost": 4,
+      "soul_price": 4,
+      "placement": "optional_side_branch_extension",
+      "parents": [
+        "creatures_strength_1"
+      ],
+      "mode": "all",
+      "requires_all": [
+        "creatures_strength_1"
+      ],
+      "requires_any": [],
+      "requirements": {
+        "all_of": [
+          "creatures_strength_1"
+        ],
+        "any_of": []
+      },
+      "prerequisites": {
+        "all_of": [
+          "creatures_strength_1"
+        ],
+        "any_of": []
+      },
+      "required_lord": "",
+      "category": "creatures",
+      "branch": "creatures",
+      "x": 195.0,
+      "y": -222.0,
+      "minor": true,
+      "purchases_per_node": 1,
+      "damage_bonus_per_extra_passage": 0.1
     }
   ],
   "soul_drop_policy": {

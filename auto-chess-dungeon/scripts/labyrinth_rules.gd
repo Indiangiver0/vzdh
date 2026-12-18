@@ -158,6 +158,25 @@ func _reachable(target: int, blocked: int = -2) -> bool:
 	return false
 
 
+## Every path to the throne crosses the treasury, so reaching one means robbing the other.
+func treasury_on_throne_route() -> bool:
+	return treasury_slot >= 0 and throne_slot >= 0 and _reachable(throne_slot) and not _reachable(throne_slot, treasury_slot)
+
+
+## Open passages of every place, collected in one pass over the boundaries.
+func adjacency() -> Dictionary:
+	var result: Dictionary = {}
+	for slot in range(positions.size()):
+		result[slot] = []
+	for boundary in boundaries.values():
+		if not bool(boundary.open):
+			continue
+		for pair in [[int(boundary.a), int(boundary.b)], [int(boundary.b), int(boundary.a)]]:
+			if result.has(pair[0]):
+				result[pair[0]].append(pair[1])
+	return result
+
+
 func validation_error(room_count: int) -> String:
 	if room_count != positions.size():
 		return "Планировка не соответствует построенным местам."
@@ -235,6 +254,9 @@ func next_place(g, current: int, returning: bool) -> int:
 		var total: float = 0.0
 		var greed: float = _mean_character(g.heroes, "greed")
 		var caution: float = _mean_character(g.heroes, "caution")
+		# False Signpost is the Lord's lure: heroes still do not know what lies ahead.
+		var lure: float = g.run_skill_number("shared_false_signpost", "dead_end_branch_weight_multiplier", 1.0) if candidates.size() > 1 and g.has_run_skill("shared_false_signpost") else 1.0
+		var lured: Dictionary = g.dead_end_branches() if lure > 1.0 else {}
 		for other in candidates:
 			var weight: float = 1.0
 			if other == treasury_slot:
@@ -245,6 +267,8 @@ func next_place(g, current: int, returning: bool) -> int:
 				weight = 1.2 - caution
 			elif not g.rooms[other].is_empty():
 				weight = 1.0 - caution * 0.6
+			if lured.has(other):
+				weight *= lure
 			weights.append(weight)
 			total += weight
 		var roll: float = _route_rng.randf() * total

@@ -4,6 +4,7 @@ const Game = preload("res://scripts/dungeon_game.gd")
 const Catalog = preload("res://scripts/run_skill_catalog.gd")
 const SEED: int = 20261027
 const NEW_IDS: Array[String] = ["shared_restless_dungeons_1", "shared_restless_dungeons_2", "shared_restless_dungeons_3", "poison_caustic_vapors"]
+const LAYOUT_IDS: Array[String] = ["traps_fear_of_dark", "shared_false_signpost", "creatures_crossroads"]
 const PARENTS: Array[String] = ["traps_mechanisms_2", "shared_restless_dungeons_1", "shared_restless_dungeons_2", "poison_bitter_medicine"]
 const COSTS: Array[int] = [2, 4, 6, 4]
 var checks: int = 0
@@ -77,16 +78,16 @@ func _catalog_contract() -> void:
 		var id: String = str(row.id)
 		_check(not id.is_empty() and not old.has(id), "unique baseline ID " + id)
 		old[id] = row
-	_check(current.size() == 124, "exactly 124 current IDs")
+	_check(current.size() == 127, "exactly 127 current IDs")
 	_check(old.size() == 120, "exactly 120 baseline IDs")
 	var added: Array[String] = []
 	for id: String in current:
 		if not old.has(id):
 			added.append(id)
 	added.sort()
-	var expected_added: Array[String] = NEW_IDS.duplicate()
+	var expected_added: Array[String] = NEW_IDS + LAYOUT_IDS
 	expected_added.sort()
-	_check(added == expected_added, "exactly four approved added IDs")
+	_check(added == expected_added, "only approved added IDs")
 	for id: String in old:
 		_check(current.has(id) and current[id] == old[id], "unchanged full old definition " + id)
 	var game = _new_game()

@@ -2,6 +2,10 @@ extends RefCounted
 ## Run-tree combat state belongs to the wave, never to a temporary actor form.
 ## The caller supplies base values before tree percentages and final rounding.
 
+## Hidden Drive: trap bonus from the second pass along a branch to dead ends.
+const SECOND_PASS_BONUS: float = 0.3
+
+
 static func has(g, id: String) -> bool:
 	return g.has_run_skill(id)
 
@@ -236,9 +240,17 @@ static func voluntary_retreat(g, active: Array[Dictionary]) -> void:
 			mark(actor, "creatures_hunting_instinct", 1)
 
 
+static func trap_passed(g, slot: int, state: Dictionary) -> void:
+	# The layout is frozen during a raid, so one lookup per physical visit is enough.
+	state.passes = int(state.get("passes", 0)) + 1
+	state.second_pass = int(state.passes) >= 2 and has(g, "traps_hidden_drive") and g.dead_end_branches().has(slot)
+
+
 static func trap_bonus(g, slot: int, target: Dictionary, extra: float = 0.0) -> float:
 	var state: Dictionary = room(g, slot)
 	var bonus: float = extra
+	if bool(state.get("second_pass", false)):
+		bonus += SECOND_PASS_BONUS
 	var previous: int = g._previous_route_slot(slot)
 	if has(g, "traps_cascade") and linked_in_layer(g, previous, slot) and not g.rooms[previous].is_empty() and bool(room(g, previous).get("direct_damage", false)) and str(g.room_stats(previous).kind) != "monster" and once(state, "cascade"):
 		bonus += value(g, "traps_cascade", "first_direct_hit_damage_bonus")

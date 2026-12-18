@@ -1358,8 +1358,6 @@ func run_skill_state(id: String) -> Dictionary:
 	var reason: String = ""
 	if bool(node.learned):
 		reason = "Уже изучено в этом забеге."
-	elif labyrinth_enabled and id == "traps_hidden_drive":
-		reason = "Скрытый привод временно недоступен: его новый эффект после переделки обезвреживания ещё не выбран."
 	elif phase != "prepare":
 		reason = "Покупка навыков доступна между волнами."
 	elif not str(node.required_lord).is_empty() and str(node.required_lord) != lord_archetype:
@@ -1814,7 +1812,7 @@ func _room_stats_for_state(index: int, state: Dictionary) -> Dictionary:
 		result.tree_base_damage *= 1.10
 	if specialization == "virulent":
 		result.tree_base_damage = float(result.tree_base_damage) + 1.0
-	result.tree_damage_bonus = float(modifiers.monster_damage) if is_monster else _direct_trap_bonus(index, state, result)
+	result.tree_damage_bonus = float(modifiers.monster_damage) + crossroads_bonus(index) if is_monster else _direct_trap_bonus(index, state, result)
 	var preview_bonus: float = float(result.tree_damage_bonus)
 	if is_monster:
 		preview_bonus += 0.15 if has_run_skill("creatures_frenzied_servants") else 0.0
@@ -1900,6 +1898,12 @@ func _room_stats_for_state(index: int, state: Dictionary) -> Dictionary:
 		result.role = str(form.get("description", result.role))
 		result.evolution_params = form.get("params", {})
 	return result
+
+
+func crossroads_bonus(index: int) -> float:
+	if not labyrinth_enabled or not has_run_skill("creatures_crossroads") or index < 0 or index >= _labyrinth.positions.size():
+		return 0.0
+	return run_skill_number("creatures_crossroads", "damage_bonus_per_extra_passage") * float(maxi(0, _labyrinth.neighbors(index).size() - 2))
 
 
 func _is_direct_trap(state: Dictionary) -> bool:
@@ -2968,6 +2972,7 @@ func layout_snapshot() -> Dictionary:
 		"next_depth_y": floor_count * LabyrinthRules.LAYER_HEIGHT,
 		"recovering_vampires": _encounter.recovery_snapshot(),
 		"dead_end_branches": dead_end_branches(),
+		"treasury_on_throne_route": labyrinth_enabled and _labyrinth.treasury_on_throne_route(),
 	}
 
 
@@ -2977,18 +2982,19 @@ func dead_end_branches() -> Dictionary:
 	var result: Dictionary = {}
 	if not labyrinth_enabled:
 		return result
+	var links: Dictionary = _labyrinth.adjacency()
 	var degree: Dictionary = {}
 	var queue: Array[int] = []
-	for slot in range(_labyrinth.positions.size()):
-		degree[slot] = _labyrinth.neighbors(slot).size()
-		if is_dead_end_place(slot):
+	for slot in links:
+		degree[slot] = links[slot].size()
+		if int(degree[slot]) == 1 and slot != _labyrinth.entrance_slot and not is_treasury_slot(slot) and not is_throne_slot(slot):
 			result[slot] = "dead_end"
 			queue.append(slot)
 	var cursor: int = 0
 	while cursor < queue.size():
 		var slot: int = queue[cursor]
 		cursor += 1
-		for other in _labyrinth.neighbors(slot):
+		for other in links[slot]:
 			if other < 0 or result.has(other) or other == _labyrinth.entrance_slot or is_treasury_slot(other) or is_throne_slot(other):
 				continue
 			degree[other] = int(degree[other]) - 1
@@ -3270,6 +3276,10 @@ func fear_damage_multiplier() -> float:
 	return 1.0 - FEAR_DAMAGE_STEP * float(mini(party_fear, FEAR_DAMAGE_CAP))
 
 
+func fear_flee_threshold() -> int:
+	return int(run_skill_number("traps_fear_of_dark", "flee_threshold", FEAR_FLEE_THRESHOLD)) if has_run_skill("traps_fear_of_dark") else FEAR_FLEE_THRESHOLD
+
+
 func _check_dead_end_fear(place: int) -> void:
 	if _fear_places.has(place) or not is_dead_end_place(place):
 		return
@@ -3279,7 +3289,7 @@ func _check_dead_end_fear(place: int) -> void:
 	_log(message)
 	_action("fear", "party", "place_%d" % place, party_fear, message)
 	var survivors: Array[Dictionary] = _living()
-	if party_fear < FEAR_FLEE_THRESHOLD or survivors.size() < 2:
+	if party_fear < fear_flee_threshold() or survivors.size() < 2:
 		return
 	var coward: Dictionary = _most_wounded(survivors)
 	# Dropped loot goes back to the treasury; fleeing is not a kill.
@@ -3381,7 +3391,7 @@ func _layout_skill_description(id: String, original: String) -> String:
 	if id == "traps_deadly_corridor":
 		return "Одна ударная ловушка каждого слоя получает +15% урона: самая дальняя от входа по открытым проходам. При равенстве выбирается место с меньшим постоянным номером. Недостижимые ловушки не участвуют."
 	if id == "traps_hidden_drive":
-		return "Временно недоступен: новый эффект после переделки обезвреживания ещё не выбран."
+		return "Ловушка на ветке, которая ведёт только к тупикам, наносит +30% прямого урона начиная со второго прохода отряда за волну. Яд, контроль и ловушки вне таких веток не усиливаются."
 	if id in ["economy_building_estimate", "economy_building_estimate_2"]:
 		return "Доступ к следующему слою глубины дешевле на 5%. Сметы складываются, цена округляется вверх, минимум 1 золото. Раскопка отдельной клетки стоит 4 золота."
 	if id == "economy_construction_contract":
