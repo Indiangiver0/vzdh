@@ -110,6 +110,9 @@ var _echo_floors: Array[int] = []
 var _deal_state: Dictionary = {}
 var _battle_rooms: Array[Dictionary] = []
 var _battle_room_indices: Dictionary = {}
+const VICTORY_WAVE: int = 100
+var victory_wave: int = 0
+var victory_recorded: bool = false
 
 
 func _init(initialize_run: bool = true) -> void:
@@ -165,6 +168,8 @@ func restart(new_seed: int = 0) -> void:
 	_pending_relic = false
 	_talent_reward_pending = false
 	_echo_floors.clear()
+	victory_wave = 0
+	victory_recorded = false
 	phase = "prepare"
 	wave = 1
 	gold = LabyrinthRules.STARTING_GOLD
@@ -2517,6 +2522,11 @@ func _finish_wave(outcome: String = "defended") -> void:
 	_camp_state.clear()
 	last_completed_wave = wave
 	report.outcome = outcome
+	# Surviving the victory wave wins the run; later waves are an optional endless mode.
+	if wave == VICTORY_WAVE and victory_wave == 0 and not tutorial_run:
+		victory_wave = wave
+		report.victory = true
+		_log("Волна %d пережита: забег выигран! Дальше — бесконечный режим." % wave)
 	if outcome == "robbed":
 		_pending_blueprint = false
 		_pending_relic = false

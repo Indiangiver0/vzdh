@@ -4,6 +4,10 @@ extends RefCounted
 const INITIAL_SIZE: Vector2i = Vector2i(3, 3)
 const STARTING_GOLD: int = 100
 const LAYER_HEIGHT: int = 3
+# Each depth layer is wider than the one above: 5 cells, then 7, 9... Going deeper
+# is the only way to get more building room.
+const LAYER_BASE_WIDTH: int = 5
+const LAYER_WIDTH_STEP: int = 2
 const EXPANSION_BASE_COST: int = 4
 const DEPTH_ACCESS_BASE_FACTOR: int = 5
 const DISARM_CHANCE: float = 0.5
@@ -92,9 +96,20 @@ func expansion_cells() -> Array[Vector2i]:
 	for position in positions:
 		for direction in DIRECTIONS:
 			var candidate: Vector2i = position + direction
-			if candidate.y >= 0 and candidate != entrance_position and not positions.has(candidate) and not result.has(candidate):
+			if candidate.y >= 0 and candidate != entrance_position and within_layer_width(candidate) and not positions.has(candidate) and not result.has(candidate):
 				result.append(candidate)
 	return result
+
+
+## Columns a depth layer may use; the layer grows by one column on each side.
+static func layer_x_range(layer: int) -> Vector2i:
+	var extra: int = maxi(0, layer) * (LAYER_WIDTH_STEP / 2)
+	return Vector2i(-extra, LAYER_BASE_WIDTH - 1 + extra)
+
+
+static func within_layer_width(position: Vector2i) -> bool:
+	var columns: Vector2i = layer_x_range(position.y / LAYER_HEIGHT)
+	return position.x >= columns.x and position.x <= columns.y
 
 
 func append_cell(position: Vector2i) -> int:

@@ -193,6 +193,15 @@ const ENTRIES: Dictionary = {
 	"слои глубины": "depth layers",
 	"этаж": "floor",
 	"слой глубины": "depth layer",
+	# Victory at wave 100
+	"Волна %d пережита: забег выигран! Дальше — бесконечный режим.": "Wave %d survived: the run is won! Endless mode from here on.",
+	"ПОБЕДА": "VICTORY",
+	"Ни один герой не вернулся": "No hero returned",
+	"Вы пережили %d волн. Забег выигран: можно продолжить в бесконечном режиме или завершить его и получить Печати.": "You survived %d waves. The run is won: continue in endless mode, or end it and collect your Seals.",
+	"Печати за забег: %d": "Seals for this run: %d",
+	"ПРОДОЛЖИТЬ БЕСКОНЕЧНО": "CONTINUE ENDLESS",
+	"Завершить забег": "End run",
+	"ПОБЕД  %d": "VICTORIES  %d",
 	# Map labels and tooltips
 	"СЮДА": "HERE",
 	"НАЖМИТЕ": "TAP",

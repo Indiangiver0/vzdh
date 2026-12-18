@@ -1759,6 +1759,15 @@ func _show_phase_modal() -> void:
 			content.add_child(floor_choice)
 			_tutorial_mark(floor_choice, "choice")
 			content.add_child(_label(str(option.description), 13, MUTED, true))
+	elif game.phase == "result" and bool(game.report.get("victory", false)):
+		content.add_child(_eyebrow("ПОБЕДА"))
+		content.add_child(_label("Ни один герой не вернулся", 30, GOLD, true))
+		content.add_child(_label(GameLanguage.format_text("Вы пережили %d волн. Забег выигран: можно продолжить в бесконечном режиме или завершить его и получить Печати.", [game.wave]), 15, MUTED, true))
+		content.add_child(_label("Убито: %d   ·   Золото: +%d   ·   XP: +%d" % [game.report.get("killed", 0), game.report.get("gold", 0), game.report.get("xp", 0)], 17, PAPER, true))
+		content.add_child(_label("Здоровье Лорда: %d / %d" % [game.lord.hp, game.lord.max_hp], 15, GOLD))
+		content.add_child(_label("Печати за забег: %d" % int(_pending_run_reward().total), 15, VIOLET, true))
+		content.add_child(_button("ПРОДОЛЖИТЬ БЕСКОНЕЧНО", _next_wave))
+		content.add_child(_button("Завершить забег", _finish_won_run))
 	elif game.phase == "result":
 		var robbed: bool = str(game.report.get("outcome", "defended")) == "robbed"
 		var returned_all: bool = int(game.report.get("escaped_gold", 0)) == 0
@@ -2132,6 +2141,18 @@ func _buy_run_skill(id: String) -> void:
 func _restart() -> void:
 	_begin_run()
 
+## A won run can be closed from the victory screen: rewards are paid once, then the menu opens.
+func _finish_won_run() -> void:
+	_close_modal()
+	_update_record()
+	_settle_run()
+	_save_profile()
+	has_run = false
+	menu_open = true
+	menu_section = "home"
+	paused = false
+	_refresh()
+
 func _update_record() -> void:
 	if demo_mode or not screenshot_path.is_empty() or game.tutorial_run:
 		return
@@ -2142,6 +2163,9 @@ func _update_record() -> void:
 	if game.cleared_waves > previous or (game.cleared_waves == previous and game.total_kills > kills):
 		profile.wave = game.cleared_waves
 		profile.kills = game.total_kills
+	if game.victory_wave > 0 and not game.victory_recorded:
+		game.victory_recorded = true
+		profile.victories = int(profile.get("victories", 0)) + 1
 	profile.floors = maxi(int(profile.get("floors", 1)), game.floor_count)
 	profile.level = maxi(int(profile.get("level", 1)), int(game.lord.level))
 	profile["unlocked_paths"] = game.unlocked_paths.duplicate()
@@ -2241,7 +2265,7 @@ func _load_local() -> void:
 	var loaded: Dictionary = _read_json("user://profile.json")
 	for key in ["tutorial_completed", "tutorial_skipped"]:
 		profile[key] = loaded.get(key, false) == true
-	for key in ["wave", "kills", "floors", "level"]:
+	for key in ["wave", "kills", "floors", "level", "victories"]:
 		if typeof(loaded.get(key)) in [TYPE_INT, TYPE_FLOAT]:
 			profile[key] = maxi(0, int(loaded[key]))
 	profile["reward_milestones"] = []
@@ -2605,6 +2629,8 @@ func _build_menu() -> void:
 	topline.add_child(edition)
 	topline.add_child(_label("ПЕЧАТИ  %d" % int(lords_profile.souls), 12, VIOLET))
 	topline.add_child(_label("РЕКОРД  %d ВОЛН" % int(profile.get("wave", 0)), 12, GOLD))
+	if int(profile.get("victories", 0)) > 0:
+		topline.add_child(_label("ПОБЕД  %d" % int(profile.get("victories", 0)), 12, GREEN))
 	var main_row = HBoxContainer.new()
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_row.add_theme_constant_override("separation", 32)
