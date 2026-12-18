@@ -98,6 +98,12 @@ var _loot_shares: Dictionary = {}
 var _treasury_robbed: bool = false
 var _departure_checked: bool = false
 var _camp_processed_places: Dictionary = {}
+## Fear grows when the exploring party reaches a dead end; it resets every wave.
+const FEAR_DAMAGE_STEP: float = 0.05
+const FEAR_DAMAGE_CAP: int = 6
+const FEAR_FLEE_THRESHOLD: int = 4
+var party_fear: int = 0
+var _fear_places: Dictionary = {}
 
 var _waiting_for_entry: bool = true
 var _instance_counter: int = 0
@@ -1222,6 +1228,8 @@ func start_raid() -> String:
 	_loot_shares.clear()
 	_treasury_robbed = false
 	_departure_checked = false
+	party_fear = 0
+	_fear_places.clear()
 	if labyrinth_enabled:
 		_labyrinth.begin_wave(seed_value, wave, heroes)
 	_begin_battle_room_report()
@@ -2959,7 +2967,35 @@ func layout_snapshot() -> Dictionary:
 		"depth_layers": floor_count, "depth_layer_height": LabyrinthRules.LAYER_HEIGHT,
 		"next_depth_y": floor_count * LabyrinthRules.LAYER_HEIGHT,
 		"recovering_vampires": _encounter.recovery_snapshot(),
+		"dead_end_branches": dead_end_branches(),
 	}
+
+
+## Places on branches that only lead to dead ends: an exploring party that enters
+## one must walk back through it. Value "dead_end" marks the end cell itself.
+func dead_end_branches() -> Dictionary:
+	var result: Dictionary = {}
+	if not labyrinth_enabled:
+		return result
+	var degree: Dictionary = {}
+	var queue: Array[int] = []
+	for slot in range(_labyrinth.positions.size()):
+		degree[slot] = _labyrinth.neighbors(slot).size()
+		if is_dead_end_place(slot):
+			result[slot] = "dead_end"
+			queue.append(slot)
+	var cursor: int = 0
+	while cursor < queue.size():
+		var slot: int = queue[cursor]
+		cursor += 1
+		for other in _labyrinth.neighbors(slot):
+			if other < 0 or result.has(other) or other == _labyrinth.entrance_slot or is_treasury_slot(other) or is_throne_slot(other):
+				continue
+			degree[other] = int(degree[other]) - 1
+			if int(degree[other]) == 1:
+				result[other] = "branch"
+				queue.append(other)
+	return result
 
 
 func _layout_validation_error() -> String:
@@ -3205,6 +3241,8 @@ func _advance_labyrinth_route() -> bool:
 		return false
 	if is_throne_slot(destination):
 		return true
+	if movement_mode == "exploring":
+		_check_dead_end_fear(destination)
 	var reserved: Dictionary = reserved_room_slots()
 	if reserved.has(destination):
 		current_slot = int(reserved[destination])
@@ -3216,6 +3254,40 @@ func _advance_labyrinth_route() -> bool:
 		_log("Ложная сокровищница раскрылась: отряд вступает в бой с мимиком. Казна не затронута.")
 		_action("mimic_revealed", _battle_source(current_slot), "party", 0, "Вместо сокровищ — мимик")
 	return true
+
+
+## A place with a single open passage is a dead end. Each one raises fear once
+## per wave; from the threshold on, the most wounded hero abandons the party.
+func is_dead_end_place(place: int) -> bool:
+	if not labyrinth_enabled or place < 0 or place >= _labyrinth.positions.size():
+		return false
+	if place == _labyrinth.entrance_slot or is_treasury_slot(place) or is_throne_slot(place):
+		return false
+	return _labyrinth.neighbors(place).size() == 1
+
+
+func fear_damage_multiplier() -> float:
+	return 1.0 - FEAR_DAMAGE_STEP * float(mini(party_fear, FEAR_DAMAGE_CAP))
+
+
+func _check_dead_end_fear(place: int) -> void:
+	if _fear_places.has(place) or not is_dead_end_place(place):
+		return
+	_fear_places[place] = true
+	party_fear += 1
+	var message: String = "Тупик! Страх отряда: %d (−%d%% урона)." % [party_fear, roundi(100.0 * (1.0 - fear_damage_multiplier()))]
+	_log(message)
+	_action("fear", "party", "place_%d" % place, party_fear, message)
+	var survivors: Array[Dictionary] = _living()
+	if party_fear < FEAR_FLEE_THRESHOLD or survivors.size() < 2:
+		return
+	var coward: Dictionary = _most_wounded(survivors)
+	# Dropped loot goes back to the treasury; fleeing is not a kill.
+	_settle_stolen_gold(coward, false)
+	heroes.erase(coward)
+	var flee_message: String = "%s в ужасе бежит из подземелья." % coward.name
+	_log(flee_message)
+	_action("fear_flee", str(coward.instance_id), "exit", 0, flee_message)
 
 
 func _rob_treasury() -> void:
@@ -3281,13 +3353,13 @@ func _try_start_labyrinth_camp() -> bool:
 		var empty_magazine: bool = str(rooms[room_slot].get("evolution_path", "")) == "ballista_reserve_magazine" and int(rooms[room_slot].get("evolution_memory", {}).get("ammo", 0)) <= 0
 		if not is_monster and not empty_magazine and not bool(_encounter.disarmed.get(room_slot, false)) and not _encounter.consumed.has(room_slot):
 			return false
-	var junction: bool = _labyrinth.neighbors(current_place).size() >= 3
+	# Junctions no longer grant free rest: only a badly wounded hero stops the party.
 	var critically_wounded: bool = false
 	for hero in _living():
 		if int(hero.hp) < float(hero.max_hp) * LabyrinthRules.LOW_HP_FRACTION:
 			critically_wounded = true
 			break
-	if not junction and not critically_wounded:
+	if not critically_wounded:
 		return false
 	_camp_processed_places[current_place] = true
 	_start_camp(layout_effect_scope(current_place))

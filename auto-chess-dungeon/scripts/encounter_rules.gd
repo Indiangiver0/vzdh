@@ -1010,6 +1010,8 @@ func plan_hero_attack(g, hero: Dictionary, target: Dictionary) -> Dictionary:
 		raw *= 0.9
 	if int(hero.effects.get("web_ticks", 0)) > 0:
 		raw *= 0.8
+	if g.has_method("fear_damage_multiplier"):
+		raw *= g.fear_damage_multiplier()
 	if int(effects.get("aura_suppressed", 0)) <= 0:
 		for bard in g._living():
 			if str(bard.id) == "bard" and can_cast(bard) and (int(effects.get("partitions", {}).get("ticks", 0)) <= 0 or bard == hero):

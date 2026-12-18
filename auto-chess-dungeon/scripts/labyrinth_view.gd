@@ -362,6 +362,8 @@ func _draw() -> void:
 	for place in _places.values():
 		if visible.intersects(_place_rect(place)):
 			_draw_place(place)
+	if str(game.phase) == "prepare" and not compact:
+		_draw_dead_end_badges(visible)
 	# Wall handles are drawn over cell edges, but never over room content.
 	if str(game.phase) == "prepare" and not compact:
 		for boundary in _layout.get("boundaries", []):
@@ -395,6 +397,28 @@ func _draw() -> void:
 		hint = "Следуйте подсветке · щипок — масштаб" if compact else "Следуйте подсветке · колесо — масштаб"
 	_text(hint, Vector2(12, size.y - 12), 11, Color(MUTED, 0.8))
 	_text("%d%%" % roundi(_grid_zoom * 100), Vector2(size.x - 48, size.y - 12), 11, GOLD)
+
+
+func _draw_dead_end_badges(visible: Rect2) -> void:
+	var branches: Dictionary = _layout.get("dead_end_branches", {})
+	for slot in branches:
+		var rect: Rect2 = _slot_rect(int(slot))
+		if not visible.intersects(rect):
+			continue
+		var dead_end: bool = str(branches[slot]) == "dead_end"
+		var badge := Rect2(rect.position + Vector2(6, CELL_SIZE.y - 24), Vector2(118, 18))
+		draw_rect(badge, Color("192017", 0.92))
+		draw_rect(badge, Color(CORAL if dead_end else GOLD, 0.8), false, 1.0)
+		_center_text_fitted("ТУПИК · страх" if dead_end else "×2 прохода", badge.get_center() + Vector2(0, 4), 10, CORAL if dead_end else GOLD, 112)
+
+
+func _dead_end_note(index: int) -> String:
+	match str(_layout.get("dead_end_branches", {}).get(index, "")):
+		"dead_end":
+			return "Тупик: исследующий отряд получает страх (−5% урона героев за каждый тупик, с 4-го страха самый раненый герой сбегает) и возвращается обратно — ловушки здесь сработают дважды."
+		"branch":
+			return "Ветка к тупику: зашедший сюда отряд пройдёт клетку дважды, туда и обратно."
+	return ""
 
 
 func _boundary_center(boundary: Dictionary) -> Vector2:
@@ -831,9 +855,11 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if _reserved_snapshot.has(index):
 		var owner: int = int(_reserved_snapshot[index])
 		return Language.text("Пасть Живой комнаты: помогает центру в общем бою, примерно 30% его урона. Отдельного боя здесь нет. После гибели сердца пасть исчезает. Центр: %s." % str(_places.get(owner, {}).get("position", "")))
+	var note: String = _dead_end_note(index)
+	var suffix: String = "" if note.is_empty() else "\n\n" + Language.text(note)
 	if game.rooms[index].is_empty():
-		return Language.text("Пустая клетка. Выберите комнату в магазине или перенесите сюда существующую.")
-	return Language.text(super._get_tooltip(at_position))
+		return Language.text("Пустая клетка. Выберите комнату в магазине или перенесите сюда существующую.") + suffix
+	return Language.text(super._get_tooltip(at_position)) + suffix
 
 
 func _input(event: InputEvent) -> void:
